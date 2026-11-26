@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v5
+        uses: actions/checkout@v4
 
       - name: 1. Gitleaks Secret Scan
         run: |
@@ -25,7 +25,14 @@ jobs:
         working-directory: ./backend
         run: npm audit --audit-level=critical
 
-      - name: 4. Build & Trivy Container Scan
-        run: |
-          docker build -t secure-vault-backend:latest ./backend
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasecurity/trivy:latest image --severity HIGH,CRITICAL secure-vault-backend:latest
+      - name: 4. Build Backend Docker Image
+        run: docker build -t secure-vault-backend:latest ./backend
+
+      - name: 5. Trivy Container Vulnerability Scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: 'secure-vault-backend:latest'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL'
