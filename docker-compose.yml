@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: vault-mongodb
+    restart: always
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - vault-network
+
+  backend:
+    build: ./backend
+    container_name: vault-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - MONGO_URI=mongodb://mongodb:27017/secure_vault
+      - JWT_SECRET=super_secret_jwt_key_change_this_in_production_2026
+      - ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    depends_on:
+      - mongodb
+    networks:
+      - vault-network
+
+  frontend:
+    build: ./frontend
+    container_name: vault-frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - vault-network
+
+networks:
+  vault-network:
+    driver: bridge
+
+volumes:
+  mongo_data:

@@ -1,0 +1,35 @@
+name: DevSecOps Security Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  secret-and-code-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: 1. Gitleaks Secret Scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 2. Semgrep SAST Scan (OWASP Top 10)
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: p/owasp-top-ten p/nodejs
+
+      - name: 3. Backend Dependency Audit (SCA)
+        working-directory: ./backend
+        run: npm audit --audit-level=high
+
+      - name: 4. Build & Trivy Container Scan
+        run: |
+          docker build -t secure-vault-backend:latest ./backend
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasecurity/trivy:latest image --severity HIGH,CRITICAL secure-vault-backend:latest
