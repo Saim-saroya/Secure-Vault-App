@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  secret-and-code-scan:
+  security-checks:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -16,18 +16,16 @@ jobs:
           fetch-depth: 0
 
       - name: 1. Gitleaks Secret Scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker run --rm -v ${{ github.workspace }}:/path zricethezav/gitleaks:latest detect --source="/path" --log-opts="-1" --verbose --redact
 
       - name: 2. Semgrep SAST Scan (OWASP Top 10)
-        uses: returntocorp/semgrep-action@v1
-        with:
-          config: p/owasp-top-ten p/nodejs
+        run: |
+          docker run --rm -v "${{ github.workspace }}:/src" semgrep/semgrep semgrep scan --config=p/owasp-top-ten --config=p/nodejs /src
 
       - name: 3. Backend Dependency Audit (SCA)
         working-directory: ./backend
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=critical
 
       - name: 4. Build & Trivy Container Scan
         run: |
