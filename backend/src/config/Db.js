@@ -1,6 +1,14 @@
+const dns = require("node:dns");
 const mongoose = require("mongoose");
-const dns = require("dns");
-dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
+const dnsServers = (process.env.DNS_SERVERS || "8.8.8.8,8.8.4.4")
+  .split(",")
+  .map((server) => server.trim())
+  .filter(Boolean);
+
+if (dnsServers.length > 0) {
+  dns.setServers(dnsServers);
+}
 
 const connectDB = async () => {
   try {
