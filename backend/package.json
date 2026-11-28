@@ -1,13 +1,13 @@
 {
   "name": "secure-vault-app",
   "version": "1.0.0",
-  "scripts": {
+   "scripts": {
     "start": "node src/app.js",
     "server": "node src/app.js",
-    "client": "npm start --prefix secure-vault-frontend",
+    "client": "npm start --prefix ../secure-vault-frontend",
     "dev": "concurrently \"npm run server\" \"npm run client\""
-    
-},
+  },
+
 
   "keywords": [],
   "author": "",
